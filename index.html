@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Microsoft 디바이스 로그인 안내</title>
+  <style>
+    body{font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;margin:0;background:#fff;color:#111}
+    main{max-width:720px;margin:0 auto;padding:36px 22px 48px}
+    h1{font-size:clamp(27px,6vw,43px);line-height:1.25;margin:0 0 40px;font-weight:750}
+    p{font-size:clamp(17px,3.5vw,23px);line-height:1.6}
+    #code{font-size:clamp(34px,9vw,64px);letter-spacing:.02em;overflow-wrap:anywhere;margin:42px 0;font-weight:800;user-select:all;-webkit-user-select:all}
+    #status{font-size:17px;color:#555;min-height:2.8em;margin:24px 0 20px}
+    .actions{display:flex;flex-wrap:wrap;gap:12px}
+    #actions[hidden]{display:none}
+    button,a.action{box-sizing:border-box;display:inline-block;padding:15px 18px;border-radius:8px;border:1px solid #1666c5;background:#1666c5;color:white;text-decoration:none;font-size:18px;font-weight:700;cursor:pointer;text-align:center}
+    a.action{background:white;color:#1666c5}
+    button:focus-visible,a.action:focus-visible{outline:3px solid #f19d38;outline-offset:3px}
+    #destination{font-size:14px;overflow-wrap:anywhere;color:#555;margin-top:26px}
+    .caution{font-size:14px;color:#555;margin-top:25px}
+    @media(max-width:420px){.actions>*{width:100%}}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Microsoft 디바이스 로그인</h1>
+  <p>아래 코드를 복사하여 Microsoft 로그인 화면에 입력하세요.</p>
+  <div id="code" aria-label="디바이스 로그인 코드">코드 확인 중</div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div class="actions" id="actions" hidden>
+    <button id="copy" type="button">코드 복사</button>
+    <a id="login" class="action" rel="noopener noreferrer" href="#">Microsoft 로그인 페이지 열기</a>
+  </div>
+  <p id="destination"></p>
+  <p class="caution">본인이 시작한 로그인 요청에서만 진행하세요. 이동한 Microsoft 페이지의 주소와 로그인 요청 내용을 확인한 뒤 인증하세요.</p>
+</main>
+<script>
+(() => {
+  const hashParams = new URLSearchParams(location.hash.slice(1));
+  const code = hashParams.get('code') || '';
+  const uri = hashParams.get('uri') || '';
+  const status = document.getElementById('status');
+  const codeEl = document.getElementById('code');
+  let target;
+  try { target = new URL(uri); } catch (_) { /* invalid */ }
+  // Example allows only the quoted destination and Microsoft's documented device-login URL.
+  const validDestination = target && (
+    (target.origin === 'https://login.microsoft.com' && target.pathname === '/device') ||
+    (target.origin === 'https://microsoft.com' && target.pathname === '/devicelogin')
+  ) && !target.username && !target.password;
+  if (!/^[A-Za-z0-9-]{4,32}$/.test(code) || !validDestination) {
+    codeEl.textContent = '잘못된 QR 주소';
+    status.textContent = '코드 또는 로그인 주소가 올바르지 않습니다.';
+    return;
+  }
+  codeEl.textContent = code;
+  document.getElementById('actions').hidden = false;
+  const login = document.getElementById('login');
+  login.href = target.href;
+  document.getElementById('destination').textContent = '이동할 주소: ' + target.href;
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(code);
+      status.textContent = '코드가 클립보드에 복사되었습니다.';
+    } catch (_) {
+      status.textContent = '자동 복사가 제한되었습니다. [코드 복사]를 누르거나 코드를 길게 눌러 복사하세요.';
+    }
+  }
+  document.getElementById('copy').addEventListener('click', copyCode);
+  copyCode();
+})();
+</script>
+</body>
+</html>
